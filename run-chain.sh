@@ -166,11 +166,23 @@ for entry in "${ATOMS[@]}"; do
     [[ -r "$ROOT/$brief" ]] || { say "$tag: STOP - no brief at $brief"; echo -e "$tag\tNO_BRIEF" >> "$STATE"; break; }
 
     say "$tag: starting ($brief)"
+    # The newest run directory BEFORE the run, so what is picked afterwards can be
+    # held against it. Taking "the newest" alone is how a chain reads somebody
+    # else's run: on 2026-11-23 the run landed in a different workspace's runs
+    # directory, the newest one here was thirteen hours old, and the chain reported
+    # that stale READY_FOR_HUMAN_REVIEW as this atom's and committed on it.
+    before=$(ls -1dt "$ROOT"/orchestration-project/runs/*development* 2>/dev/null | head -1)
     ( cd "$ROOT" && python3 orchestration/orchestrate.py dev --task-file "$brief" ) >> "$LOG" 2>&1
     rc=$?
     run=$(ls -1dt "$ROOT"/orchestration-project/runs/*development* 2>/dev/null | head -1)
+    if [[ -z "$run" || "$run" == "$before" ]]; then
+        say "$tag: STOP - the run wrote no new directory under $ROOT/orchestration-project/runs."
+        say "$tag:        It used a different project layer, so its status and its guard belong to"
+        say "$tag:        another workspace. Set ORCH_PROJECT or launch from the workspace root."
+        echo -e "$tag\tNO_RUN_DIR" >> "$STATE"; break
+    fi
     status=$(head -1 "$run/STATUS" 2>/dev/null || echo NO_STATUS)
-    say "$tag: run finished rc=$rc status=$status"
+    say "$tag: run finished rc=$rc status=$status ($run)"
 
     # Only a run that reached READY_FOR_HUMAN_REVIEW is committed. A paused run
     # (AWAITING_HUMAN, e.g. an agent out of quota), HUMAN_REQUIRED or a missing

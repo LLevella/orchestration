@@ -124,8 +124,14 @@ def _load_json(path: Path):
 #
 # Resolution order (first hit wins):
 #   1. $ORCH_PROJECT            - a project.json, or a directory holding one
-#   2. config/project.json      - gitignored; usually a symlink to the real project layer
-#   3. config/project.example.json - the shipped template, so a fresh clone still runs
+#   2. ./orchestration-project/project.json - the layer of the WORKSPACE the run was
+#                                    launched from, which is the only one that can tell
+#                                    two worktrees apart: the tool directory is commonly
+#                                    shared between them by a symlink, so config/project.json
+#                                    below is ONE file for all of them and would hand every
+#                                    worktree the main workspace's repositories
+#   3. config/project.json      - gitignored; usually a symlink to the real project layer
+#   4. config/project.example.json - the shipped template, so a fresh clone still runs
 #                                    `--mock` and the test suite with no setup at all
 PROJECT_ENV = "ORCH_PROJECT"
 PROJECT_FILE = "project.json"
@@ -142,6 +148,13 @@ def project_config_path() -> tuple[Path, str]:
         if not cand.exists():
             raise ConfigError(f"${PROJECT_ENV} points at {cand}, which does not exist")
         return cand.resolve(), f"${PROJECT_ENV}"
+    # The workspace the run was LAUNCHED from, before the tool's own config. A worktree
+    # that keeps its own layer beside it is asking to be read as itself; falling through
+    # to the shared config/project.json gives it the main workspace's repositories, and
+    # the guard then watches trees the run never touches (2026-11-23, VIDALARM).
+    cwd_local = Path.cwd() / "orchestration-project" / PROJECT_FILE
+    if cwd_local.exists():
+        return cwd_local.resolve(), f"./orchestration-project/{PROJECT_FILE}"
     local = BASE / "config" / PROJECT_FILE
     # A dangling symlink is a MOVED tool or a moved project layer, not "no project layer".
     # Falling through to the template would be quiet and wrong: mock runs and the suite keep
