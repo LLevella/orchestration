@@ -12,30 +12,38 @@ Everything in this repository is meant to be **reusable by any project**. What i
 not reusable — which repositories exist and where they live, and the domain the
 work is about — is one file outside it: the **[per-project layer](#the-per-project-layer)**.
 
+## Why this exists
+
+This is the experimental platform behind my research on the reliability of multi-agent LLM
+pipelines in software engineering. One model proposes a design, a code change or a root-cause
+hypothesis; other models check it against the specification and try to refute it before a human
+decides. Verdicts fail closed: an unanalysed or disputed result becomes a human decision, never a
+silent pass. The error model behind the design, and the question it raises (how often does a
+checking agent miss a defect after it has read the proposal and its rationale?), are set out in
+[The Multi-Model Orchestra: Mathematical Motivation and Engineering Implementation](https://www.linkedin.com/pulse/multi-model-orchestra-mathematical-motivation-irina-karaatay-qmebf/).
+The tool is used daily in industrial engineering work; the project-specific layer (repositories,
+domain context, run history) is kept outside this repository.
+
 Control flow is deterministic Python (stdlib only). All reasoning lives in the
 agents and the role files under [`roles/`](roles). The orchestrator only
 sequences steps, parses verdicts, enforces safety, and writes history.
 
-## Agent ↔ role binding
+## Agent and role binding
 
-Binding is controlled by `config/agents.json` (authoritative). The `model:`
-field in role-file frontmatter is intentionally **ignored**, and role files are
-**never modified** by this tool.
+Binding is controlled by `config/agents.json` (authoritative). The `model:` field in role-file
+frontmatter is intentionally ignored, and role files are never modified by this tool. The bindings
+below are the current configuration; models change, the role structure does not.
 
-| Agent | Model | Effort / reasoning | Roles | Can edit code? |
-|---|---|---|---|---|
-| **Claude** | Opus 4.8 (`claude-opus-4-8`) | extended thinking `MAX_THINKING_TOKENS=16000` ("think hard" tier) | Software Engineering Developer, Responsible Developer, **Root Cause Investigator** | ✅ yes — the only writer |
-| **Codex** | GPT‑5.5 | `model_reasoning_effort = xhigh` (max) | Architecture Author, System Architect, Software Engineering Code Reviewer, **Adversarial Verifier** | ❌ read-only |
-| **Gemini** | `gemini-pro-latest` | default (gemini CLI exposes no effort flag; the model reasons by default) | System Architecture Reviewer, Technical Lead, **Hypothesis Refuter** | ❌ read-only |
-| **DeepSeek** | `deepseek-reasoner` | intrinsic (a reasoning model; no effort parameter is sent) | Arbitration Reviewer / Third Opinion, **Investigation Arbiter** | ❌ read-only |
+| Agent | Model (current configuration) | Typical roles | Can edit code? |
+|---|---|---|---|
+| Claude (developer, reviewer, author cells) | `claude-opus-5` | Software Engineering Developer, Root Cause Investigator, Code Reviewer, Developer Verifier, Architecture Author | only the Developer cell |
+| Claude Sonnet / Haiku | `claude-sonnet-4-6`, `claude-haiku-4-5` | fallback cells: Hypothesis Refuter, Adversarial Verifier, Adversarial Reviewer, Arbiter | no |
+| Codex | the account's default model via `codex exec` | System Architect, Architecture Author, Code Reviewer, Adversarial Verifier, Hypothesis Refuter | no |
+| Gemini | `gemini-3.8-flash-high` via the Antigravity CLI (`agy`) | System Architecture Reviewer, Technical Lead, Hypothesis Refuter, Review Arbiter | no |
+| DeepSeek | `deepseek-v4-pro` (API) | Arbitration Reviewer, Investigation Arbiter, Adversarial Reviewer | no |
 
-Where each is configured: **Claude** — `claude` CLI session model (Opus 4.8) + env
-`MAX_THINKING_TOKENS=16000` (in `config/agents.json`). **Codex** — `~/.codex/config.toml`
-(`model = "gpt-5.5"`, `model_reasoning_effort = "xhigh"`). **Gemini** —
-`config/agents.json` `-m gemini-pro-latest` (no reasoning-effort flag in the CLI).
-**DeepSeek** — `config/agents.json` `model: deepseek-reasoner` (reasoning is built into
-the model). Bindings in `agents.json` are authoritative; role-file `model:` frontmatter
-is ignored.
+When an agent is unavailable, the roster moves its cell to a pinned fallback; a fallback that
+changes vendor family is recorded as a degradation, together with the assurance it loses.
 
 > **Setting this up, or running it:** [`docs/SETUP.md`](docs/SETUP.md) is the
 > step-by-step — what goes in the tool, what goes beside your project, how to launch

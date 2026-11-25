@@ -10,11 +10,12 @@
 #     tag <TAB> brief-path <TAB> allowed-paths <TAB> subject
 #
 # `allowed-paths` is a COMMA-separated list of repo-relative paths the atom is
-# allowed to touch, each prefixed `phs:` or `sdk:`. It is not decoration:
+# allowed to touch, each prefixed with a repository alias such as `app:` or
+# `lib:`. It is not decoration:
 #
 #   * only those paths are staged, so a parallel edit by the maintainer in some
 #     other file cannot be swept into the atom's commit. That happened twice in
-#     the PHS-522 line with `git add -A` and produced commits whose message
+#     an earlier chain with `git add -A` and produced commits whose message
 #     described something other than their diff;
 #   * anything the run changed OUTSIDE them stops the chain. An atom straying
 #     past its declared scope is a finding, not something to commit quietly.
@@ -52,7 +53,7 @@ CHAIN="${1:?usage: run-chain.sh <chain-file> [tag ...]}"; shift
 # WHICH REPOSITORIES, declared by the chain file and not by this script, so the
 # tool carries no knowledge of any one project:
 #
-#     #repos: phs:dataplane-phs-ng sdk:dataplane-sdk
+#     #repos: app:my-app lib:my-lib
 #
 # Each alias is what an atom's declared paths are prefixed with. CHAIN_REPOS
 # overrides the line; one of the two must be present.
@@ -65,7 +66,7 @@ done
 
 # WHICH BRANCH, also declared by the chain file:
 #
-#     #branch: feat/phs-ct-1e1-lane-directory
+#     #branch: feat/my-feature
 #
 # Every repository the chain touches must already be on it, and the runner
 # refuses to start otherwise. A chain is a long unattended sequence of commits;
@@ -74,10 +75,10 @@ done
 # create the branch - deciding where work belongs is not a thing to automate -
 # it only refuses to proceed if the answer is not already in place.
 #
-# When the repositories carry the work on DIFFERENT branches - a PHS branch and
-# its paired SDK branch - name one per alias instead:
+# When the repositories carry the work on DIFFERENT branches - an application
+# branch and its paired library branch - name one per alias instead:
 #
-#     #branch: phs=feat/phs-x sdk=feat/sdk-x
+#     #branch: app=feat/app-x lib=feat/lib-x
 #
 # Every declared repository must then be named, and each must be on its own.
 branch="$(sed -n 's|^#branch:[[:space:]]*||p' "$CHAIN" | head -1)"
