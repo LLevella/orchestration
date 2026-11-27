@@ -66,7 +66,7 @@ def _walk(wf_block, adapters, cell, snapshot):
 # capability to another agent is a safety-model change, not a resilience fix — so the
 # risk is reported by preflight and the loss pauses the run resumably instead.
 SHIPPED_DEPTH = {
-    "architecture": {"author": 3, "developer_verifier": 2, "tech_lead": 3, "arbiter": 2},
+    "architecture": {"author": 3, "developer_verifier": 2, "tech_lead": 4, "arbiter": 3},
     "development": {"developer": 1, "architect": 2, "tech_lead": 3, "arbiter": 2},
     "investigation": {"investigator": 1, "refuter": 4, "verifier": 4, "arbiter": 2},
     "review": {"reviewer_correctness": 4, "reviewer_completeness": 3, "reviewer_risk": 2,
@@ -81,7 +81,7 @@ SHIPPED_DEPTH = {
 # everyone is up.
 ALL_LIVE = {
     "architecture": {"author": "codex", "developer_verifier": "claude_reviewer",
-                     "tech_lead": "gemini", "arbiter": "deepseek"},
+                     "tech_lead": "claude_fable", "arbiter": "gemini"},
     "development": {"developer": "claude", "architect": "codex",
                     "tech_lead": "gemini", "arbiter": "deepseek"},
     "investigation": {"investigator": "claude", "refuter": "codex",
@@ -139,13 +139,14 @@ class TestAllLiveAssignmentIsUnchanged(unittest.TestCase):
             self.assertEqual(Roster(wf[w], adapters, snapshot=snap).assign(), ALL_LIVE[w], w)
 
     def test_only_the_pin_primary_is_reserved_from_the_positional_pass(self):
-        """The new `deepseek` verifier fallback must NOT displace the all-live DeepSeek
-        arbiter: a pin reserves its PRIMARY, never its fallbacks."""
+        """The `deepseek` verifier fallback must NOT displace the all-live arbiter: a pin
+        reserves its PRIMARY, never its fallbacks. Since 2026-11-27 that arbiter is gemini,
+        which carries the role in its allowlist and precedes deepseek in the chain."""
         adapters, wf = _all_live()
         r = Roster(wf["architecture"], adapters)
         out = r.assign()
         self.assertEqual(out["developer_verifier"], "claude_reviewer")
-        self.assertEqual(out["arbiter"], "deepseek")
+        self.assertEqual(out["arbiter"], "gemini")
         self.assertEqual(r.degradations, {}, "an all-live run trades nothing away")
 
 

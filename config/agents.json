@@ -349,7 +349,8 @@
         "Review Reviser",
         "Implementation Review Arbiter",
         "MR Review Expert",
-        "Review Moderator"
+        "Review Moderator",
+        "Arbitration Reviewer"
       ],
       "_agy_2026_10_10": "2026-10-10 (Irina: 'у гемини теперь подписка'): the subscription is served only through the Antigravity CLI (agy) - the Gemini CLI answers IneligibleTierError for personal Code Assist since 2026-06-18, and the API key stays free tier. agy 1.3.3 in ~/.local/bin, signed in once interactively (token in the OS keyring). Prompt: one NDJSON user event on stdin (--input-format stream-json) - tested with a 300 KB prompt, the last line was read. Output: stream-json; the final `result` event carries status/response/usage, and agy exits 0 on a failed turn, so status != SUCCESS is the error (usage_format agy_stream_json). READ-ONLY: agy has no per-invocation permission flag, so the cell runs under a private HOME (~/.cache/orchestration/agy-home) whose settings.json is copied from config/agy-readonly.settings.json before every run: allow command(*), deny write_file(*) - probed: the file write is refused, a shell command runs; the sign-in survives because it lives in the keyring. --mode plan does NOT stop writes (probed). QUOTA: the subscription has ONE individual quota pooled across every model; it was exhausted on 2026-10-10 by over-large probe prompts (~0.5M input tokens on gemini-3.1-pro-high) and resets about 2026-10-17. Until then the cell answers 'Individual quota reached' (classified quota, roster shifts left). MODEL: gemini-3.8-flash-high; once the quota is back, gemini-3.1-pro-high is the stronger choice for Technical Lead - test with SMALL prompts. The Gemini-CLI/API-key setup (gemini-readonly.policy.toml) is retired.",
       "_rca_2026_08_25": "2026-08-25 RESOLVED (re-enabled): gemini generation hung 0-bytes/no-response and aborted arch run 20260825T154134Z-architecture-3423 at tech_lead (900s TimeoutError, after dev_review FEASIBLE). RCA — it was the MODEL ALIAS 'gemini-flash-latest': its :generateContent AND the OpenAI-shim /chat/completions hung with zero bytes (both IPv4/IPv6, both HTTP/1.1 and HTTP/2), while GET /models (200), POST :countTokens (200), and the CONCRETE model gemini-2.5-flash via BOTH native and OpenAI-shim (200, ~0.75s) all worked. Independent of the VPN (still hung with AmneziaVPN off). So NOT network/egress/key/quota/API-path — a broken '*-latest' generation alias on Google's side. FIX: pinned model gemini-flash-latest -> gemini-2.5-flash (concrete; avoid *-latest, whose availability flips — 2026-08-06 had done the reverse pin for a 503). NB orchestrator: ApiAdapter still ignores timeout_s (hardcodes 900s) and does not class a timeout as exhausted -> no auto shift-left; worth hardening. Operational toggle (environment state, not project configuration).",
@@ -392,6 +393,43 @@
         "Review Moderator"
       ],
       "_comment_2026_08_30": "2026-08-30 (P1): deepseek gains the READ-ONLY 'Developer Verifier' role so it can be the architecture developer_verifier pin's cross-family fallback when the whole Anthropic account is blocked (workflows.json architecture.roster.pinned.developer_verifier). can_edit stays false — the fallback reviews, it never writes — and it is used ONLY on classified account/provider evidence, never because a Claude is merely missing locally. It cannot hold the arbiter cell at the same time (one agent, one cell), so an account-blocked architecture run that reaches arbitration pauses instead of borrowing the judge; that is the trade the pin's `lost_assurance` records."
+    },
+    "claude_fable": {
+      "transport": "cli",
+      "provider": "anthropic",
+      "availability_group": "anthropic-default-account",
+      "command": [
+        "claude",
+        "--strict-mcp-config",
+        "-p",
+        "{prompt}",
+        "--model",
+        "claude-fable-5-2"
+      ],
+      "system_arg": [
+        "--append-system-prompt",
+        "{system}"
+      ],
+      "edit_args": [
+        "--permission-mode",
+        "bypassPermissions"
+      ],
+      "read_only_args": [
+        "--permission-mode",
+        "bypassPermissions",
+        "--disallowedTools",
+        "Edit Write NotebookEdit MultiEdit Bash"
+      ],
+      "can_edit": false,
+      "timeout_s": 2400,
+      "env": {
+        "MAX_THINKING_TOKENS": "31999"
+      },
+      "roles": [
+        "Technical Lead",
+        "Implementation Tech Lead"
+      ],
+      "_model_comment": "Fable 5.2, pinned explicitly like every other claude alias. It needs Claude Code 2.1.290 or newer: 2.1.250 answered 400 'does not support this model'. Probed live on 2.1.332 (PONG) on 2026-11-27."
     }
   },
   "_comment_2026_08_31": "2026-08-31 (DEV-07, architecture author/reviewer split): the new READ-ONLY role 'Architecture Author' was added to the allowlist of exactly the three agents that already carried 'System Architect' (codex, claude_author, claude_haiku), because those three ARE the eligibility set for the architecture author cell and the split must not change who can fill it. 'System Architect' is deliberately kept on all three: it is still the role of development.architect, which reviews a real diff. The older notes below that describe the arch author cell as role 'System Architect' (see codex _reenabled_2026_08_20 and workflows.json architecture.roster._author_fallback_2026_08_27) are kept verbatim as the historical record; as of this date that cell's role is 'Architecture Author'.",

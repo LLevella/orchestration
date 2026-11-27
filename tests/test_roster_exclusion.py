@@ -100,7 +100,7 @@ class TestConditionalCellsKeepTheirReservation(unittest.TestCase):
 
     def test_arch_dev_inv_exclude_nothing_and_keep_the_arbiter(self):
         adapters, wf = _all_live()
-        for workflow, arbiter in (("architecture", "deepseek"), ("development", "deepseek"),
+        for workflow, arbiter in (("architecture", "gemini"), ("development", "deepseek"),
                                   ("investigation", "deepseek")):
             self.assertEqual(unreachable_cells(workflow, wf[workflow]), {},
                              f"{workflow} must exclude no cell: its arbiter is conditional, "
