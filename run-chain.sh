@@ -11,7 +11,7 @@
 #
 # `allowed-paths` is a COMMA-separated list of repo-relative paths the atom is
 # allowed to touch, each prefixed with a repository alias such as `app:` or
-# `lib:`. It is not decoration:
+# `lib:`. Where it is narrowed to a list of paths it is not decoration:
 #
 #   * only those paths are staged, so a parallel edit by the maintainer in some
 #     other file cannot be swept into the atom's commit. That happened twice in
@@ -19,6 +19,16 @@
 #     described something other than their diff;
 #   * anything the run changed OUTSIDE them stops the chain. An atom straying
 #     past its declared scope is a finding, not something to commit quietly.
+#
+# A SINGLE DOT declares the whole repository: `app:.` means every path in that
+# repository is the atom's to touch and all of it is staged. Use it whenever
+# the repositories the chain spans are themselves the scope - the agents are
+# already confined to them, and a per-atom list then only guesses, ahead of the
+# work, which files the change will reach. It guesses wrong: a correct change
+# that also fixed the places the brief had not enumerated stopped the chain as
+# if it were a stray edit. Keep a narrowed list for the case it was written
+# for - a tree the maintainer is editing in parallel - and for an atom that
+# must demonstrably not reach beyond a named area.
 #
 # One run at a time, always: an architecture run and a dev run cannot share the
 # tree, and two dev runs cannot either.
@@ -138,7 +148,7 @@ outside_paths() {
         while read -r _ path; do
             [[ -n "$path" ]] || continue
             ok=0
-            while read -r a; do [[ -n "$a" ]] || continue; [[ "$path" == "$a" || "$path" == "$a"/* ]] && ok=1; done <<< "$want"
+            while read -r a; do [[ -n "$a" ]] || continue; [[ "$a" == "." || "$path" == "$a" || "$path" == "$a"/* ]] && ok=1; done <<< "$want"
             if [[ "$ok" -eq 0 ]]; then
                 say "$tag: OUTSIDE its declared paths: $r:$path"
                 n=$((n+1))
@@ -211,11 +221,27 @@ for entry in "${ATOMS[@]}"; do
     for r in "${!REPO[@]}"; do
         repo="${REPO[$r]}"
         [[ -n "$(git -C "$repo" status --porcelain)" ]] || continue
-        while read -r a; do
-            [[ -n "$a" ]] || continue
-            git -C "$repo" add -- "$a" 2>/dev/null
-        done < <(printf '%s\n' "${allowed//,/$'\n'}" | sed -n "s|^$r:||p")
+        whole=0
+        printf '%s\n' "${allowed//,/$'\n'}" | sed -n "s|^$r:||p" | grep -qx '\.' && whole=1
+        if [[ "$whole" -eq 1 ]]; then
+            # Everything, new files included. What .gitignore covers stays out,
+            # which is where build output and a reviewing agent's a.out belong.
+            git -C "$repo" add -A 2>/dev/null
+        else
+            while read -r a; do
+                [[ -n "$a" ]] || continue
+                git -C "$repo" add -- "$a" 2>/dev/null
+            done < <(printf '%s\n' "${allowed//,/$'\n'}" | sed -n "s|^$r:||p")
+        fi
         [[ -n "$(git -C "$repo" diff --cached --name-only)" ]] || continue
+        if [[ "$whole" -eq 1 ]]; then
+            scope="This atom's scope is the whole repository, so the diff is everything
+that changed in it while the atom ran."
+            say "$tag: staged in $(basename "$repo"): $(git -C "$repo" diff --cached --name-only | tr '\n' ' ')"
+        else
+            scope="Only the atom's declared paths were staged, so nothing edited in parallel
+outside them can be in this diff."
+        fi
         git -C "$repo" commit -q -m "$tag: $subject
 
 Committed by the chain runner, which neither builds nor runs a gate: the
@@ -223,8 +249,7 @@ maintainer does that in one pass at the end of the chain. Run status:
 $status. Verification of this atom is therefore OUTSTANDING and is the
 maintainer's, not this commit's claim.
 
-Only the atom's declared paths were staged, so nothing edited in parallel
-outside them can be in this diff."
+$scope"
         say "$tag: committed in $(basename "$repo") -> $(git -C "$repo" log --oneline -1 | cut -c1-64)"
     done
     echo -e "$tag\tCOMMITTED\t$status" >> "$STATE"
