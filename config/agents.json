@@ -314,6 +314,7 @@
     "gemini": {
       "transport": "cli",
       "provider": "google",
+      "_model_2026_12_01": "2026-12-01: agy no longer offers gemini-3.8-flash-high after the account switch (dev run 20261201T052023Z-development-9e5c aborted HUMAN_REQUIRED at tech_lead with invalid model selection). `agy models` lists the Gemini 4 family; gemini-4-neon-high answered a one-line PONG. Operational toggle (environment state, not project configuration).",
       "availability_group": "google-antigravity-subscription",
       "command": [
         "agy",
@@ -322,7 +323,7 @@
         "--output-format",
         "stream-json",
         "--model",
-        "gemini-3.8-flash-high"
+        "gemini-4-neon-high"
       ],
       "stdin": true,
       "stdin_format": "ndjson_user_event",
