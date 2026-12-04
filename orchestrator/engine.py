@@ -2344,17 +2344,30 @@ class Engine:
                 "directories that coexist in the workspace belong to separate work and are not your "
                 "concern. Return your exact output format with a verdict.")
 
-    def _techlead_prompt(self, task, diff, dev_summary, arch_review, arch_path=None):
+    def _techlead_prompt(self, task, diff, dev_summary, arch_review, arch_path=None,
+                         arch_verdict=None):
         arch_block = f"## Approved architecture (read at `{arch_path}`)\n\n" if arch_path else ""
         # Name the agent that actually wrote the review. The header said "(Codex)"
         # unconditionally, which misattributes it whenever the roster shifted the cell.
         who = self.ctx.workflows["development"]["architect"].get("agent") or "architect"
+        # The review goes BEFORE the diff: behind a 200 KB diff a tech lead answered
+        # "no Architect review was supplied" to an escalation (HQOS P2-C3, 2026-12-04).
+        escalation = ""
+        if arch_verdict == "ESCALATE_TO_TECH_LEAD":
+            escalation = (
+                "## The Architect ESCALATED this review to you\n"
+                "The Architect could not decide it and handed it to you. Classify EVERY item under "
+                "its 'Blocking Issues for Developer' and answer every question under its 'Tech Lead "
+                "Review Request' by name in your 'Architect Blocking Issues Assessment'. "
+                "READY_FOR_HUMAN_REVIEW is valid only once each blocker is ruled INVALID, "
+                "OVERENGINEERING or VALID_NON_BLOCKING with a reason.\n\n")
         return (f"## Task\n{task}\n\n## {self.ctx.repo_scope_line()}\n\n"
                 f"{arch_block}"
+                f"{escalation}"
+                f"## Architect ({who}) review\n{arch_review}\n\n"
                 f"## Developer summary\n{dev_summary}\n\n"
                 f"## Implementation diff\n```diff\n{diff}\n```\n\n"
-                f"## Architect ({who}) review\n{arch_review}\n\n"
-                "Review the Architect review per your Tech Lead role. Validate proportionality, "
+                "Review the Architect review above per your Tech Lead role. Validate proportionality, "
                 "confirm/downgrade blockers, catch missed risks, and return your verdict.")
 
     def _dev_arbiter_prompt(self, task, diff, dev_summary, disagreements):
@@ -2396,7 +2409,8 @@ class Engine:
                 "Fix these architecture blockers; the Tech Lead final review runs once the Architect passes."), "architect"
         # Stage 2 — Tech Lead (final gate, only after the Architect passes).
         tl, tlv = self.call("dev.tech_lead", wf["tech_lead"],
-                            self._techlead_prompt(task, diff, dev_summary, ar.text, arch_path),
+                            self._techlead_prompt(task, diff, dev_summary, ar.text, arch_path,
+                                                  arch_verdict=arv),
                             phase=phase, iteration=i)
         if tlv == READY:
             return READY, tl.text, "tech-lead"

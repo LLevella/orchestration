@@ -106,6 +106,23 @@ class TestReviewerContext(unittest.TestCase):
         self.assertIn(f"## Architect ({ar}) review", p)
 
 
+    def test_techlead_prompt_puts_the_review_before_the_diff(self):
+        """HQOS P2-C3, 2026-12-04: behind a 200 KB diff the tech lead answered that no
+        Architect review was supplied, so an escalation's blockers were never ruled on."""
+        e = _engine()
+        p = e._techlead_prompt("task", "DIFFBODY", "summary", "AR TEXT")
+        self.assertLess(p.index("AR TEXT"), p.index("DIFFBODY"))
+        self.assertNotIn("ESCALATED", p)
+
+    def test_techlead_prompt_names_an_escalation(self):
+        e = _engine()
+        p = e._techlead_prompt("task", "DIFFBODY", "summary", "AR TEXT",
+                               arch_verdict="ESCALATE_TO_TECH_LEAD")
+        self.assertIn("## The Architect ESCALATED this review to you", p)
+        self.assertLess(p.index("ESCALATED"), p.index("AR TEXT"))
+        self.assertIn("Blocking Issues for Developer", p)
+
+
 class TestGlobalPolicy(unittest.TestCase):
     """The English-only + workspace-isolation policy reaches every role, last."""
 
