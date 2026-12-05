@@ -512,7 +512,7 @@ def _validate(agents, workflows):
 
 class RunContext:
     def __init__(self, agents_cfg, workflows_cfg, adapters, guard, tx, resume_cache=None,
-                 human_answer=None, resume_degradations=None):
+                 human_answer=None, resume_degradations=None, reclaim_primary=False):
         self.agents_cfg = agents_cfg
         self.workflows = workflows_cfg
         self.adapters = adapters
@@ -527,6 +527,10 @@ class RunContext:
         # gone: the engine seeds its ledger from this list instead of starting clean and
         # letting the resume report a review that never happened. Empty = normal run.
         self.resume_degradations = list(resume_degradations or [])
+        # `resume --reclaim-primary`: a cell in `resume_degradations` is NOT re-bound to
+        # its fallback while the journal replays, so it returns to its configured primary
+        # on its first live call if that agent is eligible again (engine._reclaimable).
+        self.reclaim_primary = bool(reclaim_primary)
         # Set by Engine.call on every step: whether it was replayed from the journal,
         # and whether that replay drained the cache (i.e. it is the LAST journaled
         # step — the point where the resumed run actually stopped). The architecture

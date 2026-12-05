@@ -547,6 +547,16 @@ class Engine:
         self.degradations: list[dict] = [dict(d) for d in
                                          (getattr(ctx, "resume_degradations", None) or [])]
         self._degradation_keys: set = {self._degradation_key(d) for d in self.degradations}
+        # `resume --reclaim-primary`: the inherited degraded cells whose fallback the
+        # replay must NOT re-bind, keyed by cell -> the inherited record. A cell is let go
+        # only for the fallback the record names; any other replayed agent binds as usual.
+        self._reclaimable: dict[str, dict] = (
+            {d.get("cell"): d for d in self.degradations if d.get("cell")}
+            if getattr(ctx, "reclaim_primary", False) else {})
+        # cell -> the fallback that last ran it in the replayed journal, until the cell's
+        # first live call settles whether it changed hands; and the changes that happened.
+        self._reclaim_pending: dict[str, str] = {}
+        self.reclaims: list[dict] = []
         # ARCH-02 semantic-audit state. Disabled here and replaced by the architecture
         # loop: every other workflow keeps making exactly the calls it made before.
         self._sem = _ArchSemanticState(None)
@@ -592,6 +602,29 @@ class Engine:
                 f"{rec['trigger']['scope']} `{rec['trigger']['selector']}` is blocked "
                 f"({rec['trigger']['kind']}, source {rec['trigger']['source']}).\n>\n"
                 f"> Assurance lost: {rec['lost_assurance']}\n")
+
+    def _settle_reclaim(self, cell, agent, step_id, phase, iteration):
+        """First live call of a cell the replay let go: journal whether it changed hands.
+
+        The inherited degradation stays in the ledger - the replayed steps were still
+        done by the fallback. What is added is the point where the configured agent took
+        the cell back, so no reader takes the whole run for one reviewer's work."""
+        fallback = self._reclaim_pending.pop(cell)
+        rec = self._reclaimable.get(cell) or {}
+        if not agent or agent == fallback:
+            self.ctx.tx.event(kind="roster_reclaim_unavailable", cell=cell, agent=agent,
+                              fallback=fallback, step=step_id, iteration=iteration)
+            return
+        change = {"cell": cell, "from": fallback, "to": agent,
+                  "configured_primary": rec.get("configured_primary"),
+                  "step": step_id, "phase": phase, "iteration": iteration}
+        self.reclaims.append(change)
+        self.ctx.tx.event(kind="roster_reclaimed", **change)
+        self.ctx.tx.update_meta(reclaims=self.reclaims)
+        self.ctx.tx.md(
+            f"\n> ⚠ **{cell}** changed hands mid-run (resume --reclaim-primary): "
+            f"`{fallback}` held it until the replayed journal ended; `{agent}` holds it "
+            f"from step `{step_id}` iteration {iteration} on.\n")
 
     def _carry_forward_degradations(self):
         """Write the INHERITED degradation ledger into this run's own history.
@@ -711,7 +744,13 @@ class Engine:
             # run — the very mid-run change of hands `note_executed` exists to prevent.
             # A binding whose agent is no longer eligible is simply ignored by assign().
             if cell and self.roster is not None and self.roster.enabled:
-                self.roster.note_executed(cell, cached["agent"])
+                rec = self._reclaimable.get(cell)
+                if rec is not None and cached["agent"] == rec.get("selected"):
+                    # Let go on purpose (resume --reclaim-primary): the next live call
+                    # re-resolves the cell, and _settle_reclaim records the outcome.
+                    self._reclaim_pending[cell] = cached["agent"]
+                else:
+                    self.roster.note_executed(cell, cached["agent"])
             return resp, verdict
 
         # Past the replay branch this step is NOT journaled history: it runs live. Count
@@ -740,6 +779,8 @@ class Engine:
         # failure blocks one more selector and nothing is re-admitted mid-call -> the
         # candidates eventually run out -> AvailabilityPause (a resumable pause), never
         # a discarded run.
+        if cell in self._reclaim_pending:
+            self._settle_reclaim(cell, spec.get("agent"), step_id, phase, iteration)
         retried_transient: set[str] = set()
         attempt_no = 0
         while True:
@@ -1277,6 +1318,11 @@ class Engine:
                 f"{(d.get('trigger') or {}).get('scope')} "
                 f"'{(d.get('trigger') or {}).get('selector')}'). {d.get('lost_assurance', '')}"
                 for d in self.degradations)
+        if self.reclaims:
+            reason = reason.rstrip() + "\n\nRECLAIMED — " + " ".join(
+                f"[{r['cell']}] {r['from']} → {r['to']} from {r['step']} iteration "
+                f"{r['iteration']}; earlier iterations of this cell were done by "
+                f"{r['from']}." for r in self.reclaims)
         return self.ctx.tx.finish(status, reason)
 
     def _pause_availability(self, e):

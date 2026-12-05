@@ -238,6 +238,15 @@ live. It rebuilds the roster from scratch, which is also how you un-stick an age
 was wrongly marked exhausted. An `arch` run paused as `AWAITING_HUMAN` is resumed with
 your ruling: `resume <run-id> --human-answer "…"` (or `@path`).
 
+A cell that already ran keeps the agent that ran it, across a resume too, so a role does
+not change hands mid-run - including a cell a limit pushed onto a fallback (the run's
+`DEGRADED` line). Once the configured agent is back, `resume <run-id> --reclaim-primary`
+lets exactly those degraded cells return to it on their next live step; the change is
+journaled (`roster_reclaimed`) and stated in STATUS as `RECLAIMED`, and the `DEGRADED`
+line stays, because the replayed steps were still the fallback's. A resume of a paused
+`arch` run needs its `--human-answer` again: without it the replay stops at the same
+arbiter question.
+
 ## What the guard will stop
 
 The guard exists because only the Developer may write code. It is *detect-and-abort*,

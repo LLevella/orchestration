@@ -641,11 +641,13 @@ def cmd_resume(args):
     run_id = _make_run_id(workflow)
     tx = Transcript(runs_dir, run_id, workflow, task, False, f"(resume of {args.run_id})",
                     config_snapshot=workflows_cfg[workflow])
-    tx.update_meta(resumed_from=args.run_id, resumed_steps=len(cache))
+    tx.update_meta(resumed_from=args.run_id, resumed_steps=len(cache),
+                   reclaim_primary=bool(getattr(args, "reclaim_primary", False)))
     _install_interrupt_handler(tx)
     ctx = RunContext(agents_cfg, workflows_cfg, adapters, guard, tx, resume_cache=cache,
                      human_answer=_human_answer(args),
-                     resume_degradations=_resume_degradations(meta))
+                     resume_degradations=_resume_degradations(meta),
+                     reclaim_primary=bool(getattr(args, "reclaim_primary", False)))
     # A resume is a NEW run and may execute DIFFERENT code than the run it replays -
     # which is precisely why it records its own version rather than inheriting one.
     tx.update_meta(versions=ctx.versions())
@@ -753,6 +755,11 @@ def main():
                           "text or @path; fed back into the loop as a binding ruling")
     spr.add_argument("--allow-unguarded", action="store_true",
                      help="override the fail-closed git-guard check (unsafe)")
+    spr.add_argument("--reclaim-primary", action="store_true",
+                     help="let a cell the resumed run degraded to a fallback (run.json "
+                          "degradations) go back to its configured primary when that agent "
+                          "is eligible again; the change of hands is journaled and stated "
+                          "in STATUS. Without it the fallback keeps the cell to the end.")
 
     sps = sub.add_parser("show", help="print a run's status and transcript location")
     sps.add_argument("run_id")
