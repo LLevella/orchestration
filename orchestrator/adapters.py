@@ -281,6 +281,62 @@ def _openai_message_text(data):
     return _strip_tool_markup(content), ""
 
 
+def truncated_reason(continued, cfg):
+    """The operator-facing reason for an OUTPUT_TRUNCATED step."""
+    limit = (cfg.get("env") or {}).get("CLAUDE_CODE_MAX_OUTPUT_TOKENS") or "the CLI default"
+    return (f"the final answer exceeded the per-response output limit "
+            f"(CLAUDE_CODE_MAX_OUTPUT_TOKENS={limit}) and was continued in {continued} "
+            f"further message(s); only the last piece arrived, so the step is not accepted. "
+            f"Raise the limit for this agent or make the deliverable smaller.")
+
+
+def _claude_stream_events(stdout):
+    """The JSON objects of a `claude -p --output-format stream-json` stdout, one per
+    line, in order. Lines that are not a JSON object are skipped; an output with no
+    such line at all is not a stream and yields []."""
+    events = []
+    for line in (stdout or "").splitlines():
+        obj = failures.json_or_none(line)
+        if isinstance(obj, dict):
+            events.append(obj)
+    return events
+
+
+def _final_answer_continuations(events):
+    """How many times the CLI continued the final answer past its output limit.
+
+    When one assistant response reaches CLAUDE_CODE_MAX_OUTPUT_TOKENS, `claude -p`
+    appends a synthetic user message (`isSynthetic: true`, text only) and the model
+    resumes in a new message; the `result` field then holds ONLY that last message.
+    The pieces cannot be joined back exactly - the model resumes mid-thought and the
+    whitespace at each cut is lost - so a continued final answer is a truncated one.
+    Only continuations after the last tool result count: a cut in an earlier message
+    is followed by a tool call and a fresh final message, which `result` holds whole.
+
+    Counted by structure, not by the flag: assistant text, then a user message that is
+    not a tool result, then assistant text again. The flag is how the CLI marks it
+    today; the shape is what makes `result` incomplete, whatever the marking."""
+    count = 0
+    text_seen = False      # assistant text since the last tool result
+    pending = False        # a non-tool user message arrived after that text
+    for ev in events:
+        kind = ev.get("type")
+        content = (ev.get("message") or {}).get("content")
+        blocks = [b for b in (content if isinstance(content, list) else [])
+                  if isinstance(b, dict)]
+        if kind == "user":
+            if any(b.get("type") == "tool_result" for b in blocks):
+                count, text_seen, pending = 0, False, False
+            elif text_seen:
+                pending = True
+        elif kind == "assistant" and any(b.get("type") == "text" for b in blocks):
+            if pending:
+                count += 1
+                pending = False
+            text_seen = True
+    return count
+
+
 @dataclass
 class ParsedOutput:
     """What an adapter could read out of a transport result, success or failure.
@@ -293,6 +349,9 @@ class ParsedOutput:
     cost_usd: float | None = None
     body: dict | None = None
     is_error: bool = False
+    # How many times the CLI continued the FINAL answer past its per-response output
+    # limit. `text` then holds only the last piece (see _final_answer_continuations).
+    continued: int = 0
 
 
 @dataclass
@@ -416,10 +475,12 @@ class CliAdapter(Adapter):
 
     def _extra_cli_flags(self, cmd):
         """Adapter-injected flags (not from the config template). Currently: make claude
-        emit a JSON result object so token usage is captured; the parser reads `.result`
-        back out as the text, so verdict parsing is unaffected."""
+        emit its event stream. The final `result` event is the same object `--output-format
+        json` prints (usage, cost, is_error, `.result`), and the stream also shows whether
+        the CLI had to continue the final answer past its output limit - which the single
+        JSON object hides (see _parse_claude_json). `-p` needs `--verbose` for stream-json."""
         if self._usage_format() == "claude_json" and "--output-format" not in cmd:
-            return ["--output-format", "json"]
+            return ["--output-format", "stream-json", "--verbose"]
         return []
 
     def _parse_output(self, stdout) -> ParsedOutput:
@@ -473,12 +534,23 @@ class CliAdapter(Adapter):
     @staticmethod
     def _parse_claude_json(stdout):
         # `claude -p --output-format json` emits one object: {result, usage{...},
-        # modelUsage{...}, total_cost_usd, is_error, api_error_status, ...}. text MUST
-        # be `result` so the verdict parser still sees the assistant's final message —
-        # but only when the body is NOT an error (the caller drops text in that case).
+        # modelUsage{...}, total_cost_usd, is_error, api_error_status, ...}; with
+        # `stream-json` the same object is the LAST `result` event of the stream. text
+        # MUST be `result` so the verdict parser still sees the assistant's final message
+        # — but only when the body is NOT an error (the caller drops text in that case).
         d = failures.json_or_none(stdout)
+        continued = 0
         if d is None:
-            return ParsedOutput(text=(stdout or "").strip())
+            events = _claude_stream_events(stdout)
+            if not events:
+                return ParsedOutput(text=(stdout or "").strip())
+            results = [e for e in events if e.get("type") == "result"]
+            if not results:
+                # A stream with no result event ended before the CLI finished: there is
+                # no answer, and the caller reports that as the failure it is.
+                return ParsedOutput(text="")
+            d = results[-1]
+            continued = _final_answer_continuations(events)
         # EVERY decoded object is the body, whether or not it carries `result`. Keying
         # recognition on `result` let an `is_error: true` body that omits it fall
         # through to the plain-text branch, where the raw error JSON became the answer
@@ -498,7 +570,7 @@ class CliAdapter(Adapter):
         text = "" if is_error or not isinstance(result, str) else result.strip()
         return ParsedOutput(text=text, usage=usage,
                             cost_usd=_opt_float(d.get("total_cost_usd")), body=d,
-                            is_error=is_error)
+                            is_error=is_error, continued=continued)
 
     @staticmethod
     def _parse_codex_text(stdout):
@@ -569,10 +641,23 @@ class CliAdapter(Adapter):
         # as the failure — it does NOT make the step recoverable (no legacy marker
         # matches, so the roster does not shift and the run stops with a real reason).
         no_answer = p.returncode == 0 and not parsed.is_error and not parsed.text
+        # A final answer the CLI continued past its output limit arrived as its last
+        # piece only. Accepted, that piece became an architecture draft beginning
+        # mid-word (2026-12-05); it is reported as what it is instead.
+        truncated = p.returncode == 0 and not parsed.is_error and parsed.continued > 0
         # Unsuccessful = the process failed OR the provider said so in its own body
         # (`is_error` is true on a ZERO exit code for a Claude session limit) OR the
-        # call succeeded and said nothing.
-        if p.returncode != 0 or parsed.is_error or no_answer:
+        # call succeeded and said nothing, or only the tail of what it said.
+        if p.returncode != 0 or parsed.is_error or no_answer or truncated:
+            if truncated:
+                # The body is a SUCCESS body whose `result` is the answer's tail, so it
+                # is kept out of the reason; the reason is the one fact we know.
+                reason = truncated_reason(parsed.continued, self.cfg)
+                failure = failures.classify(
+                    local_kind=failures.OUTPUT_TRUNCATED, local_reason=reason)
+                return AgentResponse(self.name, ERROR, text="", error=failure.reason,
+                                     duration=dur, usage=parsed.usage,
+                                     cost_usd=parsed.cost_usd, failure=failure)
             # The classifier sees BOTH ends of BOTH streams. Codex echoes the ENTIRE prompt
             # (role file + inlined artifact) to stderr, which can push the real failure line
             # (e.g. "You've hit your usage limit") past a head-only truncation — then

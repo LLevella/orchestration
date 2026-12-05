@@ -50,6 +50,9 @@ TIMEOUT = "timeout"
 TRANSPORT = "transport"
 CONFIGURATION = "configuration"
 INVALID_REQUEST = "invalid_request"
+# The CLI had to continue the final answer past its per-response output limit, so
+# only the last piece of the answer arrived (adapters._final_answer_continuations).
+OUTPUT_TRUNCATED = "output_truncated"
 UNKNOWN = "unknown"
 
 SCOPE_AGENT = "agent"
@@ -101,6 +104,10 @@ POLICY = {
     # credentials, so shifting recovers; a missing command will not appear in 3 s.
     CONFIGURATION:   (SCOPE_AGENT,    False, True),
     INVALID_REQUEST: (SCOPE_UNKNOWN,  False, False),
+    # The answer outgrew the output limit the agent is configured with. Another
+    # vendor does not lift that limit and a repeat call cuts the same answer at
+    # the same size, so the step stops with the reason instead.
+    OUTPUT_TRUNCATED: (SCOPE_AGENT,   False, False),
     UNKNOWN:         (SCOPE_UNKNOWN,  False, False),
 }
 

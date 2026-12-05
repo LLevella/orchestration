@@ -34,7 +34,7 @@
       "_timeout_comment": "Raised 7200 -> 10800 on 2026-09-13 for CT-1B2-h, the activation atom: its witness ALONE is about an hour now - a dual build (~12 min), the service-equivalence gate (13 min measured, D75.6) and eighteen further gates - and the developer runs its own witness, so a two-hour bound left under an hour for the implementation. Earlier, raised 3600 -> 7200 on 2026-09-12: the CT-1B2-f developer step (the deferred container + checked insertion + fatal-boundary atom) ran the full 3600 s and was killed mid-write, leaving ~2800 lines across 7 files in the tree and returning nothing. The bound is an upper limit, not a target - lighter steps are unaffected - and it is the per-step wall-clock that binds on the heaviest atoms, not the thinking budget, which stays where it is.",
       "env": {
         "MAX_THINKING_TOKENS": "16000",
-        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "64000"
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "128000"
       },
       "_env_comment": "MAX_THINKING_TOKENS=15000 ('think hard' level) for the Developer. Chosen over 31999 ('ultrathink') because ultrathink made dev steps slow enough to hit the per-step timeout on heavier tasks and is more exposed to session/context rollover; 15000 keeps strong reasoning while steps stay fast. claude CLI has no effort flag, so it is set via env.",
       "roles": [
@@ -77,7 +77,8 @@
       "can_edit": false,
       "timeout_s": 2400,
       "env": {
-        "MAX_THINKING_TOKENS": "31999"
+        "MAX_THINKING_TOKENS": "31999",
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "128000"
       },
       "roles": [
         "Hypothesis Refuter",
@@ -125,7 +126,8 @@
       "can_edit": false,
       "timeout_s": 2400,
       "env": {
-        "MAX_THINKING_TOKENS": "31999"
+        "MAX_THINKING_TOKENS": "31999",
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "128000"
       },
       "roles": [
         "Software Engineering Code Reviewer",
@@ -170,7 +172,8 @@
       "can_edit": false,
       "timeout_s": 2400,
       "env": {
-        "MAX_THINKING_TOKENS": "31999"
+        "MAX_THINKING_TOKENS": "31999",
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "64000"
       },
       "roles": [
         "Hypothesis Refuter",
@@ -194,6 +197,7 @@
       ]
     },
     "claude_author": {
+      "_max_output_comment": "CLAUDE_CODE_MAX_OUTPUT_TOKENS is set on every claude agent to its model's published output maximum (128000; 64000 for Haiku 4.5). Thinking counts inside it. Below the maximum, an answer longer than the limit is continued by the CLI in further messages and only the last piece reaches `result`: revision 3 of the SATXCARD architecture (2026-12-05) arrived as 5 KB beginning mid-word. The adapter now refuses such a step (failure kind output_truncated) instead of accepting the tail.",
       "_comment": "Opus as the implreview AUTHOR (Implementation Architect) at MAXIMUM reasoning effort (MAX_THINKING_TOKENS=31999, 'max effort' per Irina 2026-07-14). Read-only: it OWNS and revises the reviewed artifact but returns the revised TEXT (the engine saves it; parse=False), never editing repo files. A DISTINCT opus agent from claude_reviewer/claude_devops so all three implreview Claude cells (author + 2 peer reviewers) can run at once — one agent cannot fill two roster cells. Model pinned explicitly — see the claude agent's _model_comment (2026-08-04 unpinned-model incident).",
       "transport": "cli",
       "provider": "anthropic",
@@ -223,7 +227,8 @@
       "can_edit": false,
       "timeout_s": 2400,
       "env": {
-        "MAX_THINKING_TOKENS": "31999"
+        "MAX_THINKING_TOKENS": "31999",
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "128000"
       },
       "roles": [
         "System Architect",
@@ -263,7 +268,8 @@
       "can_edit": false,
       "timeout_s": 2400,
       "env": {
-        "MAX_THINKING_TOKENS": "31999"
+        "MAX_THINKING_TOKENS": "31999",
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "128000"
       },
       "roles": [
         "DevOps Reviewer",
@@ -424,7 +430,8 @@
       "can_edit": false,
       "timeout_s": 2400,
       "env": {
-        "MAX_THINKING_TOKENS": "31999"
+        "MAX_THINKING_TOKENS": "31999",
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "128000"
       },
       "roles": [
         "Technical Lead",
