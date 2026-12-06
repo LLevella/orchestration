@@ -94,10 +94,12 @@
       "trigger_after_cycles": 2
     },
     "roster": {
+      "_architect_fallback_2026_12_06": "claude_author (Opus, read-only, carries System Architect) sits right after codex, so a codex loss gives the architect cell to Opus instead of claude_haiku, the weakest model, which on 2026-08-27 cut an accepted draft and wasted a run. Same reasoning as the architecture chain note of 2026-08-27. With codex live nothing changes.",
       "_comment": "Approved chain (Irina 2026-08-17, code-review removed): opus · codex · gemini · deepseek · sonnet · haiku. cell[i]=chain[i] when all live; an unavailable/disabled/EXHAUSTED agent shifts the chain left. With codex disabled: developer=claude, architect=gemini, tech_lead=deepseek, arbiter=claude_sonnet.",
       "chain": [
         "claude",
         "codex",
+        "claude_author",
         "gemini",
         "deepseek",
         "claude_sonnet",

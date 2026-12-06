@@ -67,7 +67,7 @@ def _walk(wf_block, adapters, cell, snapshot):
 # risk is reported by preflight and the loss pauses the run resumably instead.
 SHIPPED_DEPTH = {
     "architecture": {"author": 4, "developer_verifier": 2, "tech_lead": 3, "arbiter": 2},
-    "development": {"developer": 1, "architect": 2, "tech_lead": 3, "arbiter": 2},
+    "development": {"developer": 1, "architect": 3, "tech_lead": 3, "arbiter": 2},
     "investigation": {"investigator": 1, "refuter": 4, "verifier": 4, "arbiter": 2},
     "review": {"reviewer_correctness": 4, "reviewer_completeness": 3, "reviewer_risk": 2,
                "arbiter": 4, "reviser": 4},
