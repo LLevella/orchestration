@@ -32,13 +32,13 @@ class TestConfig(unittest.TestCase):
 
     def test_arch_is_developer_centric(self):
         a = self.wf["architecture"]
-        self.assertEqual(a["author"]["agent"], "codex")
+        self.assertEqual(a["author"]["agent"], "gemini")
         # primary review = a Claude-FAMILY agent (the developer who builds it reviews). A copy
         # may use a dedicated reviewer instance (e.g. claude_reviewer / a cost-tier Claude), so
         # assert the family, not the exact name.
         self.assertTrue(a["developer_verifier"]["agent"].startswith("claude"),
                         f"developer_verifier must be Claude-family, got {a['developer_verifier']['agent']}")
-        self.assertEqual(a["tech_lead"]["agent"], "gemini")           # tier-1 arbitration
+        self.assertEqual(a["tech_lead"]["agent"], "claude_fable")     # tier-1 arbitration
         self.assertNotIn("code_reviewer", a)                          # standalone gate dropped
         self.assertIn("arbiter", a)                                   # tier-2 arbitration
 

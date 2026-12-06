@@ -78,8 +78,8 @@ class TestAuthorReviewerSplit(unittest.TestCase):
         self.assertTrue((ROLES / f"{AUTHOR}.md").exists())
         self.assertIn(AUTHOR, ROLE_VERDICTS)
         eligible = {n for n, a in agents["agents"].items() if AUTHOR in (a.get("roles") or [])}
-        self.assertEqual(eligible, {"codex", "claude_author", "claude_haiku"},
-                         "the split must not change who can fill the author cell")
+        self.assertEqual(eligible, {"gemini", "codex", "claude_author", "claude_haiku"},
+                         "the split admits the previous three; gemini joined 2026-12-06")
 
 
 class TestVerifierClosureRule(unittest.TestCase):

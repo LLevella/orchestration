@@ -347,6 +347,7 @@
       "can_edit": false,
       "timeout_s": 1800,
       "roles": [
+        "Architecture Author",
         "System Architecture Reviewer",
         "Technical Lead",
         "Hypothesis Refuter",

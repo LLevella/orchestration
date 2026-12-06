@@ -66,7 +66,7 @@ def _walk(wf_block, adapters, cell, snapshot):
 # capability to another agent is a safety-model change, not a resilience fix — so the
 # risk is reported by preflight and the loss pauses the run resumably instead.
 SHIPPED_DEPTH = {
-    "architecture": {"author": 3, "developer_verifier": 2, "tech_lead": 4, "arbiter": 3},
+    "architecture": {"author": 4, "developer_verifier": 2, "tech_lead": 3, "arbiter": 2},
     "development": {"developer": 1, "architect": 2, "tech_lead": 3, "arbiter": 2},
     "investigation": {"investigator": 1, "refuter": 4, "verifier": 4, "arbiter": 2},
     "review": {"reviewer_correctness": 4, "reviewer_completeness": 3, "reviewer_risk": 2,
@@ -80,8 +80,8 @@ SHIPPED_DEPTH = {
 # adds a fallback and a failure domain; it does not change who does the work when
 # everyone is up.
 ALL_LIVE = {
-    "architecture": {"author": "codex", "developer_verifier": "claude_reviewer",
-                     "tech_lead": "claude_fable", "arbiter": "gemini"},
+    "architecture": {"author": "gemini", "developer_verifier": "claude_reviewer",
+                     "tech_lead": "claude_fable", "arbiter": "deepseek"},
     "development": {"developer": "claude", "architect": "codex",
                     "tech_lead": "gemini", "arbiter": "deepseek"},
     "investigation": {"investigator": "claude", "refuter": "codex",
@@ -140,13 +140,13 @@ class TestAllLiveAssignmentIsUnchanged(unittest.TestCase):
 
     def test_only_the_pin_primary_is_reserved_from_the_positional_pass(self):
         """The `deepseek` verifier fallback must NOT displace the all-live arbiter: a pin
-        reserves its PRIMARY, never its fallbacks. Since 2026-11-27 that arbiter is gemini,
-        which carries the role in its allowlist and precedes deepseek in the chain."""
+        reserves its PRIMARY, never its fallbacks. Since 2026-12-06 that arbiter is deepseek
+        again: gemini moved to the author cell at the chain head."""
         adapters, wf = _all_live()
         r = Roster(wf["architecture"], adapters)
         out = r.assign()
         self.assertEqual(out["developer_verifier"], "claude_reviewer")
-        self.assertEqual(out["arbiter"], "gemini")
+        self.assertEqual(out["arbiter"], "deepseek")
         self.assertEqual(r.degradations, {}, "an all-live run trades nothing away")
 
 
@@ -246,8 +246,9 @@ class TestCrossFamilyPin(unittest.TestCase):
         r.block_for_failure("claude_reviewer", _quota_account())
         out = r.assign()
         self.assertEqual(out["developer_verifier"], "deepseek")
-        self.assertEqual(out["author"], "codex")
-        self.assertEqual(out["tech_lead"], "gemini")
+        self.assertEqual(out["author"], "gemini")
+        self.assertIsNone(out["tech_lead"],
+                          "every live Technical Lead is a Claude alias, gemini or deepseek, all taken")
         self.assertIsNone(out["arbiter"],
                           "DeepSeek cannot verify AND arbitrate: reaching arbitration pauses")
         d = r.degradations["developer_verifier"]
