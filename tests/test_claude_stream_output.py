@@ -143,6 +143,22 @@ class TestStreamShapes(unittest.TestCase):
         resp = _run(_ndjson(thinking, _assistant("whole"), _result_event("whole")))
         self.assertEqual(resp.status, OK)
 
+    def test_a_message_that_is_a_plain_string_does_not_break_the_reader(self):
+        # 2026-12-07: an event whose `message` was a string aborted a dev run with
+        # AttributeError. A string message is text; a string content is text too.
+        resp = _run(_ndjson({"type": "user", "message": "context"},
+                            {"type": "system", "message": None},
+                            _assistant("whole"), _result_event("whole")))
+        self.assertEqual(resp.status, OK)
+        self.assertEqual(resp.text, "whole")
+
+    def test_a_string_message_between_two_answer_texts_is_a_continuation(self):
+        resp = _run(_ndjson(_assistant("# Doc head"),
+                            {"type": "user", "message": {"content": "go on"}},
+                            _assistant("tail"), _result_event("tail")))
+        self.assertEqual(resp.status, ERROR)
+        self.assertEqual(resp.failure.kind, failures.OUTPUT_TRUNCATED)
+
     def test_an_error_result_event_stays_the_providers_error(self):
         body = _result_event("", is_error=True, api_error_status=429,
                              result="You've hit your limit")

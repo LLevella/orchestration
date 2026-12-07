@@ -302,6 +302,16 @@ def _claude_stream_events(stdout):
     return events
 
 
+def _message_blocks(message):
+    """The content blocks of one stream event's `message`, whatever its shape: an
+    object with a block list or a plain string, a bare string message, or nothing.
+    A string is one text block. Anything else has no blocks."""
+    content = message.get("content") if isinstance(message, dict) else message
+    if isinstance(content, str):
+        return [{"type": "text", "text": content}]
+    return [b for b in (content if isinstance(content, list) else []) if isinstance(b, dict)]
+
+
 def _final_answer_continuations(events):
     """How many times the CLI continued the final answer past its output limit.
 
@@ -321,9 +331,7 @@ def _final_answer_continuations(events):
     pending = False        # a non-tool user message arrived after that text
     for ev in events:
         kind = ev.get("type")
-        content = (ev.get("message") or {}).get("content")
-        blocks = [b for b in (content if isinstance(content, list) else [])
-                  if isinstance(b, dict)]
+        blocks = _message_blocks(ev.get("message"))
         if kind == "user":
             if any(b.get("type") == "tool_result" for b in blocks):
                 count, text_seen, pending = 0, False, False
