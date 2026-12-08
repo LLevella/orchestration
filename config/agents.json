@@ -11,7 +11,7 @@
         "-p",
         "{prompt}",
         "--model",
-        "claude-opus-5"
+        "claude-opus-5-5"
       ],
       "_model_comment": "The model MUST be pinned explicitly. Without --model the headless `claude -p` inherits the LAUNCHING session's default model, and on 2026-08-04 that was Fable — which this account cannot use, so every Developer step died in ~1-5s with the misleading 'API Error: Rate limit reached' (zero tokens billed, num_turns 1) while plan usage sat at 43% session / 5% weekly. Four dev runs were lost to it. claude_sonnet/claude_haiku survived the same incident precisely because they DID pin a model. Verified live: `claude -p --model claude-opus-5` -> PONG, unpinned -> rate-limit error.",
       "system_arg": [
@@ -58,7 +58,7 @@
         "-p",
         "{prompt}",
         "--model",
-        "claude-sonnet-4-6"
+        "claude-fable-5-2"
       ],
       "system_arg": [
         "--append-system-prompt",
@@ -107,7 +107,7 @@
         "-p",
         "{prompt}",
         "--model",
-        "claude-opus-5"
+        "claude-opus-5-5"
       ],
       "system_arg": [
         "--append-system-prompt",
@@ -153,7 +153,7 @@
         "-p",
         "{prompt}",
         "--model",
-        "claude-haiku-4-5-20251001"
+        "claude-fable-5-2"
       ],
       "system_arg": [
         "--append-system-prompt",
@@ -208,7 +208,7 @@
         "-p",
         "{prompt}",
         "--model",
-        "claude-opus-5"
+        "claude-opus-5-5"
       ],
       "system_arg": [
         "--append-system-prompt",
@@ -249,7 +249,7 @@
         "-p",
         "{prompt}",
         "--model",
-        "claude-opus-5"
+        "claude-opus-5-5"
       ],
       "system_arg": [
         "--append-system-prompt",
@@ -444,5 +444,6 @@
     }
   },
   "_comment_2026_08_31": "2026-08-31 (DEV-07, architecture author/reviewer split): the new READ-ONLY role 'Architecture Author' was added to the allowlist of exactly the three agents that already carried 'System Architect' (codex, claude_author, claude_haiku), because those three ARE the eligibility set for the architecture author cell and the split must not change who can fill it. 'System Architect' is deliberately kept on all three: it is still the role of development.architect, which reviews a real diff. The older notes below that describe the arch author cell as role 'System Architect' (see codex _reenabled_2026_08_20 and workflows.json architecture.roster._author_fallback_2026_08_27) are kept verbatim as the historical record; as of this date that cell's role is 'Architecture Author'.",
-  "_comment_2026_08_30": "2026-08-30 (P1, failure-domain metadata): `provider` and `availability_group` are non-secret SCHEDULING labels — they carry no key, no account id and no user data. They tell the roster WHICH AGENTS ONE FAILURE TAKES OUT: an agent name covers an agent-specific failure (a wedged CLI, a missing binary), `availability_group` covers everything sharing credentials / a session limit / a spending cap, and `provider` covers the vendor's whole service (a 503/529). All six claude_* aliases share 'anthropic-default-account' because the established account limits hit them together: in 11 of the 16 runs killed by an exhausted cell the block was account-level, so walking claude_reviewer -> claude -> claude_sonnet could not have recovered them at any depth — each alias just re-hit the same cap. An agent that declares neither field defaults both to its own name (test doubles), which keeps unrelated failures isolated. NOTE on the 2026 top comment above: the per-agent `roles` list is no longer advisory — the roster ENFORCES it (an agent that does not declare a cell's role is skipped for that cell, and an agent with no `roles` list at all holds no cell), and a cell marked `requires_edit` in workflows.json additionally requires can_edit=true. The old comment is kept verbatim as the historical record."
+  "_comment_2026_08_30": "2026-08-30 (P1, failure-domain metadata): `provider` and `availability_group` are non-secret SCHEDULING labels — they carry no key, no account id and no user data. They tell the roster WHICH AGENTS ONE FAILURE TAKES OUT: an agent name covers an agent-specific failure (a wedged CLI, a missing binary), `availability_group` covers everything sharing credentials / a session limit / a spending cap, and `provider` covers the vendor's whole service (a 503/529). All six claude_* aliases share 'anthropic-default-account' because the established account limits hit them together: in 11 of the 16 runs killed by an exhausted cell the block was account-level, so walking claude_reviewer -> claude -> claude_sonnet could not have recovered them at any depth — each alias just re-hit the same cap. An agent that declares neither field defaults both to its own name (test doubles), which keeps unrelated failures isolated. NOTE on the 2026 top comment above: the per-agent `roles` list is no longer advisory — the roster ENFORCES it (an agent that does not declare a cell's role is skipped for that cell, and an agent with no `roles` list at all holds no cell), and a cell marked `requires_edit` in workflows.json additionally requires can_edit=true. The old comment is kept verbatim as the historical record.",
+  "_models_2026_12_08": "2026-12-08 (Irina): opus agents pinned to claude-opus-5-5 (the CLI default on this account, probed: unpinned and --model claude-opus-5-5 both answer from claude-opus-5-5); claude_sonnet and claude_haiku now run claude-fable-5-2. The agent names and older comments that say Sonnet 4.6 / Haiku 4.5 are kept as the historical record. Pinning stays explicit, see the claude agent's _model_comment."
 }
