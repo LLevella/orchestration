@@ -20,14 +20,16 @@
       ],
       "edit_args": [
         "--permission-mode",
-        "bypassPermissions"
+        "bypassPermissions",
+        "--disallowedTools",
+        "ScheduleWakeup CronCreate CronDelete"
       ],
       "_read_only_comment": "read_only_args is used whenever this agent runs a NON-editing role (Code Reviewer, Developer Verifier). bypassPermissions alone still PERMITS edits (it only skips prompts) — a 2026-06-15 inv run aborted when a read-only Claude refuter edited the tree. --disallowedTools hard-removes the edit tools so a read-only role physically cannot author/modify code; Bash/Read/Grep stay available for ssh+log diagnostics, and the git guard remains the backstop against bash-level writes.",
       "read_only_args": [
         "--permission-mode",
         "bypassPermissions",
         "--disallowedTools",
-        "Edit Write NotebookEdit MultiEdit"
+        "Edit Write NotebookEdit MultiEdit ScheduleWakeup CronCreate CronDelete"
       ],
       "can_edit": true,
       "timeout_s": 10800,
@@ -45,7 +47,8 @@
         "Software Engineering Code Reviewer",
         "Review Moderator",
         "MR Review Expert"
-      ]
+      ],
+      "_sched_tools_2026_12_09": "2026-12-09: headless claude had ScheduleWakeup/CronCreate. In arch run 20261209T135428Z-architecture-5062 claude_author scheduled a wakeup, emitted the 118 KB document, then the wakeup fired and its short reply became the step's result, so the reviewers got a cover note and the run stopped AWAITING_HUMAN. A step's answer is its last message; nothing may re-enter the session after it."
     },
     "claude_sonnet": {
       "_comment": "Claude Sonnet 4.6 as a Claude OPPONENT (Hypothesis Refuter / Adversarial Verifier) — a distinct, lighter Claude model attacking the Opus investigator's hypothesis (intra-family diversity). Runs at MAXIMUM reasoning effort (MAX_THINKING_TOKENS=31999, ultrathink): per Irina 2026-06-15, a Claude assigned to an opponent role always gets max effort so a lighter/same-family skeptic still attacks hard. Read-only; never builds, so ultrathink does not risk a build-step timeout.",
@@ -66,13 +69,15 @@
       ],
       "edit_args": [
         "--permission-mode",
-        "bypassPermissions"
+        "bypassPermissions",
+        "--disallowedTools",
+        "ScheduleWakeup CronCreate CronDelete"
       ],
       "read_only_args": [
         "--permission-mode",
         "bypassPermissions",
         "--disallowedTools",
-        "Edit Write NotebookEdit MultiEdit"
+        "Edit Write NotebookEdit MultiEdit ScheduleWakeup CronCreate CronDelete"
       ],
       "can_edit": false,
       "timeout_s": 2400,
@@ -94,7 +99,8 @@
         "Implementation Review Arbiter",
         "MR Review Expert",
         "Review Moderator"
-      ]
+      ],
+      "_sched_tools_2026_12_09": "2026-12-09: headless claude had ScheduleWakeup/CronCreate. In arch run 20261209T135428Z-architecture-5062 claude_author scheduled a wakeup, emitted the 118 KB document, then the wakeup fired and its short reply became the step's result, so the reviewers got a cover note and the run stopped AWAITING_HUMAN. A step's answer is its last message; nothing may re-enter the session after it."
     },
     "claude_reviewer": {
       "_comment": "Opus as the REVIEWER (dev Code Reviewer + arch Developer Verifier) at MAXIMUM reasoning effort (MAX_THINKING_TOKENS=31999, 'ultrathink'). Per Irina 2026-06-15: developers peer-review each other (reviewer=Claude), and since the dev reviewer is the same model family as the developer, we offset the shared-blind-spot risk by running the reviewer at max thinking budget. Read-only; the reviewer never builds (no cargo), so ultrathink does not risk the dev-step timeout that capped the Developer at 16k. Model pinned explicitly — see the claude agent's _model_comment (2026-08-04 unpinned-model incident).",
@@ -115,13 +121,15 @@
       ],
       "edit_args": [
         "--permission-mode",
-        "bypassPermissions"
+        "bypassPermissions",
+        "--disallowedTools",
+        "ScheduleWakeup CronCreate CronDelete"
       ],
       "read_only_args": [
         "--permission-mode",
         "bypassPermissions",
         "--disallowedTools",
-        "Edit Write NotebookEdit MultiEdit"
+        "Edit Write NotebookEdit MultiEdit ScheduleWakeup CronCreate CronDelete"
       ],
       "can_edit": false,
       "timeout_s": 2400,
@@ -140,7 +148,8 @@
         "DevOps Reviewer",
         "MR Review Expert",
         "Review Moderator"
-      ]
+      ],
+      "_sched_tools_2026_12_09": "2026-12-09: headless claude had ScheduleWakeup/CronCreate. In arch run 20261209T135428Z-architecture-5062 claude_author scheduled a wakeup, emitted the 118 KB document, then the wakeup fired and its short reply became the step's result, so the reviewers got a cover note and the run stopped AWAITING_HUMAN. A step's answer is its last message; nothing may re-enter the session after it."
     },
     "claude_haiku": {
       "_comment": "Claude Haiku 4.5 — the always-available TAIL of every roster chain. Reached only when the stronger members (opus/codex/gemini/deepseek/sonnet) are all unavailable; a lightweight Claude that keeps a workflow running (degraded) rather than aborting. Runs at MAXIMUM reasoning effort (MAX_THINKING_TOKENS=31999, ultrathink) — per Irina 2026-06-15, a Claude in an opponent role always gets max effort; harmless (and helpful) for the judge roles it also covers. Read-only by default; the roster never assigns it the editing Developer/Investigator cell unless it is the only live Claude left.",
@@ -161,13 +170,15 @@
       ],
       "edit_args": [
         "--permission-mode",
-        "bypassPermissions"
+        "bypassPermissions",
+        "--disallowedTools",
+        "ScheduleWakeup CronCreate CronDelete"
       ],
       "read_only_args": [
         "--permission-mode",
         "bypassPermissions",
         "--disallowedTools",
-        "Edit Write NotebookEdit MultiEdit"
+        "Edit Write NotebookEdit MultiEdit ScheduleWakeup CronCreate CronDelete"
       ],
       "can_edit": false,
       "timeout_s": 2400,
@@ -194,7 +205,8 @@
         "Implementation Review Arbiter",
         "MR Review Expert",
         "Review Moderator"
-      ]
+      ],
+      "_sched_tools_2026_12_09": "2026-12-09: headless claude had ScheduleWakeup/CronCreate. In arch run 20261209T135428Z-architecture-5062 claude_author scheduled a wakeup, emitted the 118 KB document, then the wakeup fired and its short reply became the step's result, so the reviewers got a cover note and the run stopped AWAITING_HUMAN. A step's answer is its last message; nothing may re-enter the session after it."
     },
     "claude_author": {
       "_max_output_comment": "CLAUDE_CODE_MAX_OUTPUT_TOKENS is set on every claude agent to its model's published output maximum (128000; 64000 for Haiku 4.5). Thinking counts inside it. Below the maximum, an answer longer than the limit is continued by the CLI in further messages and only the last piece reaches `result`: revision 3 of the SATXCARD architecture (2026-12-05) arrived as 5 KB beginning mid-word. The adapter now refuses such a step (failure kind output_truncated) instead of accepting the tail.",
@@ -216,13 +228,15 @@
       ],
       "edit_args": [
         "--permission-mode",
-        "bypassPermissions"
+        "bypassPermissions",
+        "--disallowedTools",
+        "ScheduleWakeup CronCreate CronDelete"
       ],
       "read_only_args": [
         "--permission-mode",
         "bypassPermissions",
         "--disallowedTools",
-        "Edit Write NotebookEdit MultiEdit Bash"
+        "Edit Write NotebookEdit MultiEdit Bash ScheduleWakeup CronCreate CronDelete"
       ],
       "can_edit": false,
       "timeout_s": 2400,
@@ -236,7 +250,8 @@
         "Implementation Architect",
         "Advanced Developer Reviewer",
         "DevOps Reviewer"
-      ]
+      ],
+      "_sched_tools_2026_12_09": "2026-12-09: headless claude had ScheduleWakeup/CronCreate. In arch run 20261209T135428Z-architecture-5062 claude_author scheduled a wakeup, emitted the 118 KB document, then the wakeup fired and its short reply became the step's result, so the reviewers got a cover note and the run stopped AWAITING_HUMAN. A step's answer is its last message; nothing may re-enter the session after it."
     },
     "claude_devops": {
       "_comment": "Opus as the implreview DEVOPS reviewer (DevOps Reviewer) at MAXIMUM reasoning effort (MAX_THINKING_TOKENS=31999, 'extra high effort' per Irina 2026-07-14). Read-only. A DISTINCT opus agent so the implreview author / developer-reviewer / devops-reviewer cells can all be Opus simultaneously. Model pinned explicitly — see the claude agent's _model_comment (2026-08-04 unpinned-model incident).",
@@ -257,13 +272,15 @@
       ],
       "edit_args": [
         "--permission-mode",
-        "bypassPermissions"
+        "bypassPermissions",
+        "--disallowedTools",
+        "ScheduleWakeup CronCreate CronDelete"
       ],
       "read_only_args": [
         "--permission-mode",
         "bypassPermissions",
         "--disallowedTools",
-        "Edit Write NotebookEdit MultiEdit Bash"
+        "Edit Write NotebookEdit MultiEdit Bash ScheduleWakeup CronCreate CronDelete"
       ],
       "can_edit": false,
       "timeout_s": 2400,
@@ -275,7 +292,8 @@
         "DevOps Reviewer",
         "Advanced Developer Reviewer",
         "Implementation Architect"
-      ]
+      ],
+      "_sched_tools_2026_12_09": "2026-12-09: headless claude had ScheduleWakeup/CronCreate. In arch run 20261209T135428Z-architecture-5062 claude_author scheduled a wakeup, emitted the 118 KB document, then the wakeup fired and its short reply became the step's result, so the reviewers got a cover note and the run stopped AWAITING_HUMAN. A step's answer is its last message; nothing may re-enter the session after it."
     },
     "codex": {
       "_reenabled_2026_12_07": "Re-enabled 2026-12-07 on Irina's word after the account change: gpt-6-astra answers again and the CLI has metadata for it; ~/.codex/config.toml set back from gpt-6.2-astra to gpt-6-astra (backup config.toml.bak-20261207). gpt-6.2-astra still answers model_not_found.",
@@ -422,13 +440,15 @@
       ],
       "edit_args": [
         "--permission-mode",
-        "bypassPermissions"
+        "bypassPermissions",
+        "--disallowedTools",
+        "ScheduleWakeup CronCreate CronDelete"
       ],
       "read_only_args": [
         "--permission-mode",
         "bypassPermissions",
         "--disallowedTools",
-        "Edit Write NotebookEdit MultiEdit Bash"
+        "Edit Write NotebookEdit MultiEdit Bash ScheduleWakeup CronCreate CronDelete"
       ],
       "can_edit": false,
       "timeout_s": 2400,
@@ -440,7 +460,8 @@
         "Technical Lead",
         "Implementation Tech Lead"
       ],
-      "_model_comment": "Fable 5.2, pinned explicitly like every other claude alias. It needs Claude Code 2.1.290 or newer: 2.1.250 answered 400 'does not support this model'. Probed live on 2.1.332 (PONG) on 2026-11-27."
+      "_model_comment": "Fable 5.2, pinned explicitly like every other claude alias. It needs Claude Code 2.1.290 or newer: 2.1.250 answered 400 'does not support this model'. Probed live on 2.1.332 (PONG) on 2026-11-27.",
+      "_sched_tools_2026_12_09": "2026-12-09: headless claude had ScheduleWakeup/CronCreate. In arch run 20261209T135428Z-architecture-5062 claude_author scheduled a wakeup, emitted the 118 KB document, then the wakeup fired and its short reply became the step's result, so the reviewers got a cover note and the run stopped AWAITING_HUMAN. A step's answer is its last message; nothing may re-enter the session after it."
     }
   },
   "_comment_2026_08_31": "2026-08-31 (DEV-07, architecture author/reviewer split): the new READ-ONLY role 'Architecture Author' was added to the allowlist of exactly the three agents that already carried 'System Architect' (codex, claude_author, claude_haiku), because those three ARE the eligibility set for the architecture author cell and the split must not change who can fill it. 'System Architect' is deliberately kept on all three: it is still the role of development.architect, which reviews a real diff. The older notes below that describe the arch author cell as role 'System Architect' (see codex _reenabled_2026_08_20 and workflows.json architecture.roster._author_fallback_2026_08_27) are kept verbatim as the historical record; as of this date that cell's role is 'Architecture Author'.",
